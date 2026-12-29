@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ht">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>VIRTUAL ARENA WORLD</title>
+  <style>
+    :root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;overflow:hidden;background:#101827;color:#f4f7fb}
+    #game{position:fixed;inset:0}
+    canvas{display:block}
+    .panel{background:linear-gradient(135deg,rgba(12,22,38,.92),rgba(18,37,58,.82));border:1px solid rgba(126,190,255,.24);box-shadow:0 12px 36px #0005;backdrop-filter:blur(12px);border-radius:16px}
+    #topbar{position:fixed;top:16px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none}
+    #brand{padding:12px 16px;letter-spacing:.12em;font-weight:900;font-size:clamp(12px,2vw,17px)}
+    #stats{padding:10px 14px;font-size:13px;color:#c6dcf4}
+    #welcome{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100vw - 32px));padding:28px;text-align:center}
+    h1{font-size:clamp(27px,6vw,44px);line-height:1.05;margin:0 0 12px;background:linear-gradient(90deg,#fff,#8bd7ff);color:transparent;background-clip:text}
+    p{color:#c4d2e3;line-height:1.55}
+    button{border:0;border-radius:11px;padding:12px 16px;background:linear-gradient(100deg,#1e9df2,#5b6cff);color:white;font-weight:800;cursor:pointer}
+    button.secondary{background:#263a52;border:1px solid #49627d}
+    button:hover{filter:brightness(1.12)}
+    .actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+    #help{position:fixed;left:16px;bottom:16px;padding:12px 15px;font-size:12px;color:#c8d8e9;line-height:1.7}
+    #mission{position:fixed;right:16px;bottom:16px;padding:13px 16px;width:min(245px,calc(100vw - 32px));font-size:13px}
+    #toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);padding:10px 15px;display:none;font-size:13px}
+    #crosshair{position:fixed;left:50%;top:50%;width:7px;height:7px;border:1px solid #fff9;border-radius:50%;transform:translate(-50%,-50%);display:none;pointer-events:none}
+    #mobile{position:fixed;right:16px;bottom:112px;display:none;gap:8px}
+    #mobile button{min-width:54px;min-height:48px;touch-action:none}
+    @media(max-width:650px){#help{max-width:calc(100vw - 32px);bottom:12px}#mission{bottom:92px}#mobile{display:flex}#stats{font-size:11px}}
+  </style>
+</head>
+<body>
+<div id="game"></div>
+<div id="topbar">
+  <div id="brand" class="panel">VIRTUAL ARENA WORLD</div>
+  <div id="stats" class="panel">HAITI • ZÒN 01 &nbsp; | &nbsp; $ <span id="cash">500</span> &nbsp; | &nbsp; NIVO 1</div>
+</div>
+<div id="welcome" class="panel">
+  <h1>VIRTUAL ARENA WORLD</h1>
+  <p>Yon nouvo mond ap tann ou. Eksplore premye zòn vil la, dekouvri bilding yo epi prepare pou misyon k ap vini yo.</p>
+  <div class="actions">
+    <button id="start">ANTRE NAN MOND LAN</button>
+    <button id="camera" class="secondary">KAMERA: TWAZYÈM PÈSONN</button>
+  </div>
+  <p style="font-size:11px;margin-bottom:0">Premye pwototip • Devlopman an ap kontinye</p>
+</div>
+<div id="help" class="panel">W A S D / flèch: deplase<br>SHIFT: kouri &nbsp; • &nbsp; ESPAS: sote<br>V: chanje kamera &nbsp; • &nbsp; ESC: lage sourit</div>
+<div id="mission" class="panel"><b>PREMYE MISYON</b><p style="margin:7px 0 0">Eksplore sant vil la. Pwochen etap: travay, kay, machin ak lòt zòn Ayiti.</p></div>
+<div id="toast" class="panel"></div>
+<div id="crosshair"></div>
+<div id="mobile"><button id="forward">▲</button><button id="left">◀</button><button id="back">▼</button><button id="right">▶</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const host=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8ec9ed);
+scene.fog=new THREE.Fog(0x8ec9ed,75,230);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+host.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xe8f6ff,0x4d5b45,2));
+const sun=new THREE.DirectionalLight(0xffedcf,3);
+sun.position.set(-45,80,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;
+scene.add(sun);
+
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),mat(0x718d62));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=mat(0x303943),lineMat=mat(0xf0d98b),sidewalkMat=mat(0xb9b6a8);
+function road(x,z,w,d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);m.position.set(x,.07,z);m.receiveShadow=true;scene.add(m);
+  if(w>d){for(let i=-Math.floor(w/10);i<=Math.floor(w/10);i++){const l=new THREE.Mesh(new THREE.BoxGeometry(3,.025,.16),lineMat);l.position.set(x+i*10,.14,z);scene.add(l)}}
+  else{for(let i=-Math.floor(d/10);i<=Math.floor(d/10);i++){const l=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,3),lineMat);l.position.set(x,.14,z+i*10);scene.add(l)}}
+}
+road(0,0,210,12);road(0,-58,210,10);road(-58,0,10,140);road(58,0,10,140);
+for(const [x,z,w,d] of [[0,7,210,2],[0,-7,210,2],[-7,0,2,140],[7,0,2,140]]){const s=new THREE.Mesh(new THREE.BoxGeometry(w,.3,d),sidewalkMat);s.position.set(x,.16,z);scene.add(s)}
+function building(x,z,w,h,d,color,name){
+ const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));body.position.y=h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.6,.45,d+0.6),mat(0x303b49));roof.position.y=h+.2;g.add(roof);
+ const cols=Math.max(2,Math.floor(w/3)),rows=Math.max(2,Math.floor(h/3));
+ for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){const win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.25,.08),new THREE.MeshStandardMaterial({color:0x9bd8ee,metalness:.25,roughness:.2,emissive:0x18394a}));win.position.set(-w/2+(a+.5)*w/cols,1.8+b*2.7,d/2+.045);g.add(win)}
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,.12),mat(0x49372b));door.position.set(0,1.25,d/2+.1);g.add(door);
+ g.position.set(x,0,z);scene.add(g);
+ const label=makeLabel(name);label.position.set(x,h+2,z);scene.add(label);
+}
+function makeLabel(text){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='#0d2036';ctx.fillRect(0,0,512,96);ctx.fillStyle='#ffffff';ctx.font='bold 38px Arial';ctx.textAlign='center';ctx.fillText(text,256,62);const t=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(12,2.25,1);return s}
+building(-24,-25,19,23,18,0xc6a58b,'SANT KOMÈSYAL');
+building(25,-25,19,31,18,0x849eae,'TOUR ARENA');
+building(-24,26,18,15,18,0xd8c8a6,'SANT KOMINOTÈ');
+building(25,26,20,20,18,0x9d9bbd,'OTÈL VIRTUAL');
+building(-88,-40,24,12,20,0xc58f70,'KAY MODÈN');
+building(88,-40,24,16,20,0xd1bd91,'SANT FÒMASYON');
+building(-88,42,22,18,20,0x8ba9a1,'SANT TEKNOLOJI');
+building(88,42,22,13,20,0xc5a3aa,'BOUTIK');
+
+const park=new THREE.Mesh(new THREE.BoxGeometry(48,.18,34),mat(0x527b4d));park.position.set(0, .08,92);scene.add(park);
+for(let i=0;i<18;i++){const x=-20+(i%6)*8,z=80+Math.floor(i/6)*10;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3),mat(0x67452c));trunk.position.set(x,1.6,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.3,10,8),mat(0x397448));crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
+// Decorative skyline in the distance
+for(let i=0;i<34;i++){const x=(Math.random()-.5)*230,z=-115-Math.random()*45,h=8+Math.random()*28;const b=new THREE.Mesh(new THREE.BoxGeometry(7+Math.random()*7,h,7+Math.random()*7),mat([0x8798a4,0xc2a58d,0x9babb1][i%3]));b.position.set(x,h/2,z);scene.add(b)}
+
+const player=new THREE.Group();
+const skin=mat(0x9b684c),shirt=mat(0x1d74a5),pants=mat(0x26384d),shoe=mat(0x17202b);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.35,.58),shirt);torso.position.y=2.15;torso.castShadow=true;player.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.43,18,14),skin);head.position.y=3.15;head.castShadow=true;player.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.45,16,10,0,Math.PI*2,0,Math.PI*.55),mat(0x171717));hair.position.y=3.35;player.add(hair);
+const legs=[];
+for(const x of [-.29,.29]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.38,1.15,.43),pants);leg.position.set(x,.85,0);leg.castShadow=true;player.add(leg);legs.push(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.65),shoe);foot.position.set(x,.22,.1);player.add(foot)}
+for(const x of [-.72,.72]){const arm=new THREE.Mesh(new THREE.BoxGeometry(.28,1.15,.34),skin);arm.position.set(x,2.15,0);player.add(arm)}
+player.position.set(0,0,28);scene.add(player);
+
+let firstPerson=false,started=false,velocityY=0,onGround=true,angle=0;
+const keys={};const move={forward:false,back:false,left:false,right:false};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='v')toggleCamera();if(e.code==='Space'&&onGround){velocityY=8;onGround=false}});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function toggleCamera(){firstPerson=!firstPerson;document.querySelector('#camera').textContent='KAMERA: '+(firstPerson?'PREMYE PÈSONN':'TWAZYÈM PÈSONN');document.querySelector('#crosshair').style.display=firstPerson?'block':'none'}
+document.querySelector('#camera').onclick=toggleCamera;
+document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#welcome').style.display='none';toast('Byenveni nan VIRTUAL ARENA WORLD!');renderer.domElement.requestPointerLock?.()};
+document.addEventListener('pointerlockchange',()=>{});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!firstPerson)angle-=e.movementX*.0025});
+function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',2300)}
+for(const [id,key] of [['forward','forward'],['back','back'],['left','left'],['right','right']]){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();move[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>move[key]=false))}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ if(started){
+  const f=(keys.w||keys.arrowup||move.forward?1:0)-(keys.s||keys.arrowdown||move.back?1:0);
+  const r=(keys.d||keys.arrowright||move.right?1:0)-(keys.a||keys.arrowleft||move.left?1:0);
+  const moving=f!==0||r!==0;const speed=(keys.shift?11:6)*dt;
+  const forward=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));
+  const right=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));
+  player.position.addScaledVector(forward,-f*speed);player.position.addScaledVector(right,r*speed);
+  player.position.x=THREE.MathUtils.clamp(player.position.x,-112,112);player.position.z=THREE.MathUtils.clamp(player.position.z,-105,112);
+  if(moving){player.rotation.y=Math.atan2(-forward.x*f-right.x*r,-forward.z*f-right.z*r);const swing=Math.sin(performance.now()*.012)*.55;legs[0].rotation.x=swing;legs[1].rotation.x=-swing}else{legs.forEach(l=>l.rotation.x=0)}
+  velocityY-=19*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}
+  const target=new THREE.Vector3(player.position.x,player.position.y+(firstPerson?3.0:2.2),player.position.z);
+  if(firstPerson){camera.position.copy(target);camera.rotation.set(0,angle+Math.PI,0)}
+  else{const offset=new THREE.Vector3(Math.sin(angle)*10,6,Math.cos(angle)*10);camera.position.copy(target).add(offset);camera.lookAt(player.position.x,player.position.y+1.8,player.position.z)}
+ }
+ renderer.render(scene,camera)
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
