@@ -142,7 +142,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
   if(moving){player.rotation.y=Math.atan2(-forward.x*f-right.x*r,-forward.z*f-right.z*r);const swing=Math.sin(performance.now()*.012)*.55;legs[0].rotation.x=swing;legs[1].rotation.x=-swing}else{legs.forEach(l=>l.rotation.x=0)}
   velocityY-=19*dt;player.position.y+=velocityY*dt;if(player.position.y<=0){player.position.y=0;velocityY=0;onGround=true}
   const target=new THREE.Vector3(player.position.x,player.position.y+(firstPerson?3.0:2.2),player.position.z);
-  if(firstPerson){camera.position.copy(target);camera.rotation.set(0,angle+Math.PI,0)}
+  if(firstPerson){camera.position.copy(target);camera.rotation.set(0,angle,0)}
   else{const offset=new THREE.Vector3(Math.sin(angle)*10,6,Math.cos(angle)*10);camera.position.copy(target).add(offset);camera.lookAt(player.position.x,player.position.y+1.8,player.position.z)}
  }
  renderer.render(scene,camera)
